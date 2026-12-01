@@ -3762,3 +3762,38 @@ a.np-channel:hover {
   align-items: flex-start;
   margin: 0;
 }
+
+/* Product card: the card links to the product; Buy Now is its own link below. */
+.np-product__link {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  color: inherit;
+}
+.np-product__buy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 14px 14px;
+  padding: 11px 16px;
+  border-radius: 14px;
+  color: #fff;
+  background: var(--np-grad-deep);
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 10px 22px -14px rgba(43, 44, 115, 0.8);
+  transition:
+    transform 0.25s var(--np-ease),
+    box-shadow 0.25s;
+}
+.np-product__buy:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 26px -14px rgba(42, 120, 176, 0.9);
+}
+.np-product__buy b {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 13px;
+}

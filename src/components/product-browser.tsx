@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Content } from "@/lib/types";
+import { shopDictionaries } from "@/lib/shop-i18n";
 import { ProductCards } from "./cards";
 import { Icon } from "./icons";
 import { useI18n } from "./i18n-provider";
@@ -11,10 +12,13 @@ export function ProductBrowser({
   initialQ = "",
   initialCat = "",
   note = "",
+  shopOpen = false,
 }: {
   items: Content[];
   initialQ?: string;
   initialCat?: string;
+  /** Payment methods are on, so priced products show Buy Now. */
+  shopOpen?: boolean;
   /** Products note from Website settings, shown above the results. */
   note?: string;
 }) {
@@ -22,7 +26,7 @@ export function ProductBrowser({
   const [cat, setCat] = useState(initialCat);
   const [form, setForm] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   // Filter and link by the untranslated category; show the translated label.
   const keyOf = (x: Content) => x.categoryKey ?? x.category;
   const areas = useMemo(() => {
@@ -159,7 +163,12 @@ export function ProductBrowser({
         )}
       </div>
       {results.length ? (
-        <ProductCards items={results} reveal={false} />
+        <ProductCards
+          items={results}
+          reveal={false}
+          shopOpen={shopOpen}
+          buyLabel={shopDictionaries[lang].buy_now}
+        />
       ) : (
         <div className="np-empty">
           <span className="np-icon-chip">

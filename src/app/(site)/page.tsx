@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { getDict, siteContent, siteSettings } from "@/lib/i18n-server";
+import { getDict, getLang, siteContent, siteSettings } from "@/lib/i18n-server";
+import { shopDictionaries } from "@/lib/shop-i18n";
+import { configuredGateways } from "@/lib/payments";
+import { availableMethods } from "@/lib/shop-core";
 import { Visual } from "@/components/visual";
 import {
   Eyebrow,
@@ -26,10 +29,11 @@ const steps = [
   ["truck", "s4"],
 ] as const;
 export default async function Home() {
-  const [s, items, t] = await Promise.all([
+  const [s, items, t, lang] = await Promise.all([
     siteSettings(),
     siteContent(),
     getDict(),
+    getLang(),
   ]);
   const sec = s.sections;
   const group = (name: string) => items.filter((x) => x.collection === name);
@@ -201,7 +205,11 @@ export default async function Home() {
         <section className="np-section np-section--tint">
           <div className="np-wrap">
             <SectionHead section={sec.products} href="/products" more={t.explore_all} />
-            <ProductCards items={group("products").slice(0, 8)} />
+            <ProductCards
+              items={group("products").slice(0, 8)}
+              shopOpen={availableMethods(s.shop, configuredGateways()).length > 0}
+              buyLabel={shopDictionaries[lang].buy_now}
+            />
             <div className="np-more">
               <form action="/products" className="np-quick-search" role="search">
                 <Icon name="search" size={18} />

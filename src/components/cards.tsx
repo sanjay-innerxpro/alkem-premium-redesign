@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Content, Section } from "@/lib/types";
 import { Visual } from "./visual";
 import { Icon, iconFor, iconForForm } from "./icons";
+import { formatINR, isBuyable, rupeesToPaise } from "@/lib/shop-core";
 export function Eyebrow({
   children,
   light,
@@ -85,17 +86,21 @@ const tones = ["teal", "sky", "violet", "mint", "rose"];
 export function ProductCards({
   items,
   reveal = true,
+  shopOpen = false,
+  buyLabel = "Buy now",
 }: {
   items: Content[];
   reveal?: boolean;
+  /** At least one payment method is on: priced products get a Buy Now button. */
+  shopOpen?: boolean;
+  buyLabel?: string;
 }) {
   // A stable colour per therapy area keeps the grid varied but consistent.
   const areas = [...new Set(items.map((x) => x.category))];
   return (
     <div className="np-products">
       {items.map((x, i) => (
-        <Link
-          href={"/products/" + x.slug}
+        <div
           key={x.id}
           className={
             "np-product np-product--" +
@@ -104,6 +109,7 @@ export function ProductCards({
           data-reveal={reveal || undefined}
           style={{ "--d": (i % 4) * 60 + "ms" } as React.CSSProperties}
         >
+          <Link href={"/products/" + x.slug} className="np-product__link">
           <div className="np-product__media">
             {x.imageUrl ? (
               <Visual src={x.imageUrl} alt="" />
@@ -130,7 +136,17 @@ export function ProductCards({
               <Icon name="arrow" size={18} />
             </div>
           </div>
-        </Link>
+          </Link>
+          {shopOpen && isBuyable(x) && (
+            <Link
+              className="np-product__buy"
+              href={"/checkout?product=" + encodeURIComponent(x.slug)}
+            >
+              <span>{buyLabel}</span>
+              <b>{formatINR(rupeesToPaise(x.sellPrice))}</b>
+            </Link>
+          )}
+        </div>
       ))}
     </div>
   );

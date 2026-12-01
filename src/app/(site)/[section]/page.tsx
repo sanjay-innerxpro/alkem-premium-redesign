@@ -1,3 +1,5 @@
+import { configuredGateways } from "@/lib/payments";
+import { availableMethods } from "@/lib/shop-core";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -170,6 +172,7 @@ export default async function SectionPage({
                 initialQ={q}
                 initialCat={cat}
                 note={s.productsNote}
+                shopOpen={availableMethods(s.shop, configuredGateways()).length > 0}
               />
             </div>
           </section>
