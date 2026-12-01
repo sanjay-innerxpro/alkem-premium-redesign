@@ -19,6 +19,7 @@ export async function getSettings(): Promise<Settings> {
       ...data,
       social: { ...defaultSettings.social, ...data.social },
       shop: { ...defaultSettings.shop, ...data.shop },
+      gstRates: data.gstRates ?? defaultSettings.gstRates,
       sections: { ...defaultSettings.sections, ...data.sections },
     },
     fromLegacyCopy,
@@ -65,6 +66,7 @@ export function fromLegacyCopy(text: string) {
 // Products saved before Buy Now existed are not for sale until an editor sets a price.
 const productDefaults = {
   sellPrice: 0,
+  gstId: "",
   gstRate: 5,
   unitLabel: "",
   minQty: 1,

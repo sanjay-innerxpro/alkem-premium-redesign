@@ -11,6 +11,7 @@ import {
   MAX_ORDER_PAISE,
   MAX_PRESCRIPTION_BYTES,
   quote,
+  resolveGst,
   rupeesToPaise,
   sniffPrescription,
 } from "@/lib/shop-core";
@@ -50,7 +51,9 @@ export async function POST(request: Request) {
       getContent("products"),
       getSettings(),
     ]);
-    const product = products.find((p) => p.id === x.product);
+    const found = products.find((p) => p.id === x.product);
+    // The GST master decides the rate charged, never the stored copy.
+    const product = found && resolveGst(found, settings.gstRates);
     if (!product || !isBuyable(product))
       return fail("This product is not available to buy online.");
     if (x.quantity < product.minQty)

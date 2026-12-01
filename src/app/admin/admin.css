@@ -1902,3 +1902,34 @@
     justify-self: start;
   }
 }
+
+/* GST master */
+.gst-master {
+  display: grid;
+  gap: 10px;
+}
+.gst-row {
+  display: grid;
+  grid-template-columns: 2fr 0.8fr 1fr 0.9fr;
+  align-items: center;
+  gap: 10px;
+}
+.gst-row--head {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--a-muted);
+}
+.gst-usage {
+  font-size: 13px;
+  color: var(--a-muted);
+}
+@media (max-width: 700px) {
+  .gst-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .gst-row--head {
+    display: none;
+  }
+}

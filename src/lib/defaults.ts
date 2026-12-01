@@ -31,6 +31,12 @@ export const defaultSettings: Settings = {
   contactEmail: "info@example.com",
   contactPhone: "+91 99354 03144",
   contactAddress: "",
+  // GST slabs since September 2025; most medicines are 5% (HSN 3004).
+  gstRates: [
+    { id: "gst-0", name: "Exempt / nil", rate: 0, hsn: "" },
+    { id: "gst-5", name: "Medicines 5%", rate: 5, hsn: "3004" },
+    { id: "gst-18", name: "Standard 18%", rate: 18, hsn: "" },
+  ],
   shop: {
     codEnabled: true,
     onlineEnabled: false,
@@ -137,6 +143,7 @@ const item = (
   price: "",
   moq: "",
   sellPrice: 0,
+  gstId: "",
   gstRate: 5,
   unitLabel: "",
   minQty: 1,
@@ -150,6 +157,7 @@ export function buyNowFrom(price: string, moq: string, category: string) {
   const { amount, unit } = parsePriceText(price);
   return {
     sellPrice: amount,
+    gstId: "gst-5",
     gstRate: 5,
     unitLabel: unit,
     minQty: parseQuantity(moq),

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getContent } from "@/lib/content";
+import { getContent, getSettings } from "@/lib/content";
 import { collections, type Collection, type Content } from "@/lib/types";
 import { Editor } from "@/components/admin/forms";
 export default async function EditPage({
@@ -32,6 +32,7 @@ export default async function EditPage({
           price: "",
           moq: "",
           sellPrice: 0,
+          gstId: "gst-5",
           gstRate: 5,
           unitLabel: "",
           minQty: 1,
@@ -80,7 +81,7 @@ export default async function EditPage({
           </Link>
         )}
       </div>
-      <Editor item={item} />
+      <Editor item={item} gstRates={(await getSettings()).gstRates} />
     </>
   );
 }

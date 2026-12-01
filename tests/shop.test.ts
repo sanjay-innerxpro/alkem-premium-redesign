@@ -170,3 +170,29 @@ test("shop settings validate and policy pages exist", () => {
   for (const slug of ["terms", "refund-policy", "shipping-policy"])
     assert.ok(defaultContent.some((x) => x.collection === "pages" && x.slug === slug));
 });
+
+test("GST master: products charge the master rate, with their own rate as fallback", async () => {
+  const { resolveGst } = await import("../src/lib/shop-core");
+  const { gstRatesSchema } = await import("../src/lib/validation");
+  const rates = [
+    { id: "gst-5", name: "Medicines", rate: 5, hsn: "3004" },
+    { id: "gst-18", name: "Standard", rate: 18, hsn: "" },
+  ];
+  assert.equal(resolveGst({ gstId: "gst-18", gstRate: 5 }, rates).gstRate, 18);
+  assert.equal(resolveGst({ gstId: "gst-gone", gstRate: 12 }, rates).gstRate, 12);
+  assert.equal(resolveGst({ gstId: "", gstRate: 5 }, rates).gstRate, 5);
+  assert.ok(gstRatesSchema.safeParse(defaultSettings.gstRates).success);
+  assert.ok(gstRatesSchema.safeParse(rates).success);
+  for (const bad of [
+    [],
+    [{ ...rates[0], rate: 41 }],
+    [{ ...rates[0], rate: 5.555 }],
+    [{ ...rates[0], hsn: "30" }],
+    [{ ...rates[0], name: "" }],
+    [rates[0], { ...rates[1], id: "gst-5" }],
+    [{ ...rates[0], id: "x; DROP" }],
+  ])
+    assert.equal(gstRatesSchema.safeParse(bad).success, false, JSON.stringify(bad));
+  const p = defaultContent.find((x) => x.id === "product-1")!;
+  assert.equal(p.gstId, "gst-5");
+});

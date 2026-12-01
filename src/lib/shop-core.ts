@@ -19,6 +19,17 @@ export type ShopSettings = {
   codLimit: number;
 };
 
+/** GST master: rates the admin manages; products point at one by id. */
+export type GstRate = { id: string; name: string; rate: number; hsn: string };
+/** A product's GST follows its master entry; the stored rate is the fallback. */
+export function resolveGst<T extends { gstId?: string; gstRate: number }>(
+  item: T,
+  rates: GstRate[],
+): T {
+  const master = item.gstId ? rates.find((r) => r.id === item.gstId) : undefined;
+  return master ? { ...item, gstRate: master.rate } : item;
+}
+
 // A single order may not exceed this, whatever the product settings say.
 export const MAX_ORDER_PAISE = 5_00_000_00;
 export const MAX_QUANTITY = 100_000;

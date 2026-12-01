@@ -5,10 +5,12 @@ import {
   saveContent,
   deleteContent,
   saveSettings,
+  saveGstRates,
   updateEnquiry,
 } from "@/app/admin/actions";
 import { socialNetworks } from "@/lib/types";
 import type { Content, Settings, Enquiry } from "@/lib/types";
+import type { GstRate } from "@/lib/shop-core";
 const initial = {};
 const dosageForms = [
   "Tablet",
@@ -97,7 +99,13 @@ function Result({ state }: { state: { error?: string; success?: string } }) {
     </div>
   );
 }
-export function Editor({ item }: { item: Content }) {
+export function Editor({
+  item,
+  gstRates = [],
+}: {
+  item: Content;
+  gstRates?: GstRate[];
+}) {
   const [state, action, pending] = useActionState(saveContent, initial);
   const [delState, delAction, deleting] = useActionState(
     deleteContent,
@@ -201,12 +209,20 @@ export function Editor({ item }: { item: Content }) {
                     type="number"
                     hint="Charged at checkout. Leave empty to hide Buy Now."
                   />
-                  <Field
-                    label="GST %"
-                    name="gstRate"
-                    value={item.gstRate}
-                    type="number"
-                  />
+                  <label className="field">
+                    GST (from GST master)
+                    <select name="gstId" defaultValue={item.gstId || "gst-5"}>
+                      {gstRates.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name} — {r.rate}%{r.hsn ? " · HSN " + r.hsn : ""}
+                        </option>
+                      ))}
+                    </select>
+                    <small>
+                      Manage rates in <Link href="/admin/gst">GST master</Link>.
+                    </small>
+                  </label>
+                  <input type="hidden" name="gstRate" value={item.gstRate} />
                 </div>
                 <div className="form-row">
                   <Field
@@ -253,6 +269,7 @@ export function Editor({ item }: { item: Content }) {
                 <input name="moq" type="hidden" value="" />
                 <input name="sellPrice" type="hidden" value="0" />
                 <input name="gstRate" type="hidden" value="0" />
+                <input name="gstId" type="hidden" value="" />
                 <input name="unitLabel" type="hidden" value="" />
                 <input name="minQty" type="hidden" value="1" />
               </>
@@ -604,6 +621,79 @@ export function EnquiryActions({ item }: { item: Enquiry }) {
           Choose “Permanently delete” above and click Update to confirm.
         </p>
       )}
+      <Result state={state} />
+    </form>
+  );
+}
+
+// GST master editor: existing rates plus empty rows for new ones.
+export function GstMasterForm({
+  rates,
+  usage,
+}: {
+  rates: GstRate[];
+  usage: Record<string, number>;
+}) {
+  const [state, action, pending] = useActionState(saveGstRates, initial);
+  const [extra, setExtra] = useState(1);
+  const rows: (GstRate | null)[] = [...rates, ...Array<null>(extra).fill(null)];
+  return (
+    <form action={action} className="studio-card gst-master">
+      <div className="gst-row gst-row--head">
+        <span>Name</span>
+        <span>Rate %</span>
+        <span>HSN code</span>
+        <span>Products</span>
+      </div>
+      {rows.map((r, i) => (
+        <div className="gst-row" key={r?.id ?? "new-" + i}>
+          <input type="hidden" name={`gst.${i}.id`} value={r?.id ?? ""} />
+          <input
+            name={`gst.${i}.name`}
+            defaultValue={r?.name ?? ""}
+            placeholder={r ? "" : "New rate, e.g. Medicines 12%"}
+            maxLength={60}
+            aria-label="Name"
+          />
+          <input
+            name={`gst.${i}.rate`}
+            type="number"
+            min={0}
+            max={40}
+            step="0.01"
+            defaultValue={r?.rate ?? ""}
+            aria-label="Rate %"
+          />
+          <input
+            name={`gst.${i}.hsn`}
+            defaultValue={r?.hsn ?? ""}
+            inputMode="numeric"
+            maxLength={8}
+            placeholder="3004"
+            aria-label="HSN code"
+          />
+          <span className="gst-usage">
+            {r ? (usage[r.id] ?? 0) + " product" + (usage[r.id] === 1 ? "" : "s") : "—"}
+          </span>
+        </div>
+      ))}
+      <p className="form-note">
+        Clear a row's name and rate to delete it (only when no product uses it). Changing a
+        rate updates every product that uses it; orders already placed keep their GST.
+      </p>
+      <div className="action-row">
+        <button
+          type="button"
+          className="studio-secondary"
+          onClick={() => setExtra(extra + 1)}
+          disabled={rows.length >= 30}
+        >
+          + Add rate
+        </button>
+        <button className="studio-button" disabled={pending}>
+          {pending ? "Saving…" : "Save GST master"}
+        </button>
+      </div>
       <Result state={state} />
     </form>
   );

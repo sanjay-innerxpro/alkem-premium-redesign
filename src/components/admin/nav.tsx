@@ -12,6 +12,7 @@ const links = [
   ["/admin/content?collection=news", "News & stories", "globe"],
   ["/admin/content?collection=careers", "Careers", "users"],
   ["/admin/orders", "Orders", "truck"],
+  ["/admin/gst", "GST master", "award"],
   ["/admin/enquiries", "Enquiries", "mail"],
 ];
 export function StudioNav() {

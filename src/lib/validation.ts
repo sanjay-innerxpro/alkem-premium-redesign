@@ -62,6 +62,7 @@ export const contentSchema = z
     price: text(60).default(""),
     moq: text(60).default(""),
     sellPrice: money.default(0),
+    gstId: text(40).default(""),
     gstRate: z.coerce.number().min(0).max(40).default(5),
     unitLabel: text(40).default(""),
     minQty: z.coerce.number().int().min(1).max(MAX_QUANTITY).default(1),
@@ -96,6 +97,26 @@ const section = z.object({
   description: text(1500),
   imageUrl: safeImage,
 });
+// GST master: up to 30 named rates, unique ids, rate 0–40% with two decimals, optional HSN.
+export const gstRatesSchema = z
+  .array(
+    z.object({
+      id: z.string().regex(/^gst-[a-z0-9-]{1,30}$/, "Invalid GST id."),
+      name: text(60).min(1, "Give every GST rate a name."),
+      rate: z.coerce
+        .number()
+        .min(0)
+        .max(40, "GST cannot exceed 40%.")
+        .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, "Use at most two decimals."),
+      hsn: z
+        .string()
+        .trim()
+        .regex(/^(\d{4}|\d{6}|\d{8})?$/, "HSN code must be 4, 6 or 8 digits."),
+    }),
+  )
+  .min(1, "Keep at least one GST rate.")
+  .max(30)
+  .refine((r) => new Set(r.map((x) => x.id)).size === r.length, "Duplicate GST entries.");
 export const settingsSchema = z.object({
   brand: text(40).min(1),
   tagline: text(120),
@@ -116,6 +137,7 @@ export const settingsSchema = z.object({
   contactEmail: z.union([z.literal(""), z.email()]),
   contactPhone: text(40).regex(/^[+0-9 ()-]*$/),
   contactAddress: text(500),
+  gstRates: gstRatesSchema,
   shop: z.object({
     codEnabled: z.boolean(),
     onlineEnabled: z.boolean(),

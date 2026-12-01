@@ -1,6 +1,11 @@
 import type { PoolConnection, RowDataPacket } from "mysql2/promise";
 import { db, isDemo } from "./db";
-import { buyNowFrom, defaultContent, defaultPolicyPages } from "./defaults";
+import {
+  buyNowFrom,
+  defaultContent,
+  defaultPolicyPages,
+  defaultSettings,
+} from "./defaults";
 // The company product list (defaults.ts) is written to the database once per database by a
 // data migration at server start. After that the database is the only source: products are
 // added, edited and removed in the Content Studio, and the website and app read them from it.
@@ -84,12 +89,31 @@ async function addPolicyPages(conn: PoolConnection) {
     );
 }
 
+// GST master: each product points at the master entry with its current rate (5% → gst-5).
+// Products with a rate the master does not have keep their own rate until an editor picks one.
+async function linkGstMaster(conn: PoolConnection) {
+  const [rows] = await conn.query<RowDataPacket[]>(
+    "SELECT id,data FROM content WHERE collection='products' FOR UPDATE",
+  );
+  for (const r of rows) {
+    const data = typeof r.data === "string" ? JSON.parse(r.data) : r.data;
+    if (data.gstId) continue;
+    const match = defaultSettings.gstRates.find((g) => g.rate === Number(data.gstRate ?? 5));
+    if (!match) continue;
+    await conn.execute("UPDATE content SET data=? WHERE id=?", [
+      JSON.stringify({ ...data, gstId: match.id, gstRate: match.rate }),
+      r.id,
+    ]);
+  }
+}
+
 const MIGRATIONS: [string, (conn: PoolConnection) => Promise<void>][] = [
   ["data-001-product-catalogue", writeCatalogue],
   ["data-002-nexpharmhealth-email", moveContactEmail],
   ["data-003-contact-phone", setContactPhone],
   ["data-004-buy-now-fields", addBuyNowFields],
   ["data-005-policy-pages", addPolicyPages],
+  ["data-006-gst-master", linkGstMaster],
 ];
 
 // Runs at server start (instrumentation.ts). Recorded in schema_migrations with the SQL

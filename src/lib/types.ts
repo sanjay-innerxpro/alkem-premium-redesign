@@ -1,4 +1,4 @@
-import type { ShopSettings } from "./shop-core";
+import type { GstRate, ShopSettings } from "./shop-core";
 export const collections = [
   "pages",
   "products",
@@ -28,7 +28,9 @@ export type Content = {
   moq: string;
   /** Buy Now: selling price per unit in rupees, before GST; 0 = not for sale online. */
   sellPrice: number;
-  /** GST percentage added at checkout. */
+  /** GST master entry (Website settings → GST master) whose rate applies. */
+  gstId: string;
+  /** GST percentage added at checkout: the master rate when gstId is set. */
   gstRate: number;
   /** What one unit is, e.g. "box". */
   unitLabel: string;
@@ -84,6 +86,8 @@ export type Settings = {
   contactAddress: string;
   /** Online shop: payment methods, delivery charge and limits. */
   shop: ShopSettings;
+  /** GST master: the rates products choose from. */
+  gstRates: GstRate[];
   social: Record<SocialNetwork, string>;
   metrics: { value: string; label: string }[];
   sections: Record<

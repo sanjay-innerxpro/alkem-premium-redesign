@@ -2,6 +2,7 @@ import { getContent, getSettings, withBrand } from "./content";
 import { localizeContent, localizeSettings } from "./i18n-content";
 import { dictionaries, dirOf, isLang, languages, type Lang } from "./i18n";
 import { collections, type Collection, type Content } from "./types";
+import { resolveGst } from "./shop-core";
 // Read-only JSON for the mobile app: the same published, translated, branded content the
 // website shows. Image paths stay as stored (relative paths resolve against the site).
 export function langOf(request: Request): Lang {
@@ -35,5 +36,7 @@ export async function siteFor(lang: Lang) {
 }
 export async function itemsFor(lang: Lang, collection: Collection) {
   const [items, s] = await Promise.all([getContent(collection), getSettings()]);
-  return withBrand(localizeContent(items, lang), s.brand).map(publicItem);
+  return withBrand(localizeContent(items, lang), s.brand)
+    .map((x) => resolveGst(x, s.gstRates))
+    .map(publicItem);
 }
