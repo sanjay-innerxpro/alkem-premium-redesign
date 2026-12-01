@@ -11,6 +11,7 @@ const links = [
   ["/admin/content?collection=therapies", "Therapies", "heart"],
   ["/admin/content?collection=news", "News & stories", "globe"],
   ["/admin/content?collection=careers", "Careers", "users"],
+  ["/admin/orders", "Orders", "truck"],
   ["/admin/enquiries", "Enquiries", "mail"],
 ];
 export function StudioNav() {
@@ -22,7 +23,7 @@ export function StudioNav() {
         const active = href.includes("?")
           ? path.startsWith("/admin/content") &&
             (search.get("collection") || "pages") === href.split("=")[1]
-          : path === href;
+          : path === href || (href === "/admin/orders" && path.startsWith(href));
         return (
           <Link
             href={href}

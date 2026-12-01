@@ -68,6 +68,27 @@ export function Field({
     </label>
   );
 }
+function ShopToggle({
+  name,
+  on,
+  title,
+  text,
+}: {
+  name: string;
+  on: boolean;
+  title: string;
+  text: string;
+}) {
+  return (
+    <label className="toggle-field">
+      <input type="checkbox" name={name} defaultChecked={on} />
+      <span>
+        <strong>{title}</strong>
+        <small>{text}</small>
+      </span>
+    </label>
+  );
+}
 function Result({ state }: { state: { error?: string; success?: string } }) {
   return (
     <div role="status">
@@ -171,6 +192,57 @@ export function Editor({ item }: { item: Content }) {
                     value={item.moq}
                   />
                 </div>
+                <h3 className="editor-subhead">Buy Now</h3>
+                <div className="form-row">
+                  <Field
+                    label="Selling price per unit (₹, before GST)"
+                    name="sellPrice"
+                    value={item.sellPrice || ""}
+                    type="number"
+                    hint="Charged at checkout. Leave empty to hide Buy Now."
+                  />
+                  <Field
+                    label="GST %"
+                    name="gstRate"
+                    value={item.gstRate}
+                    type="number"
+                  />
+                </div>
+                <div className="form-row">
+                  <Field
+                    label="Unit (e.g. box, bottle)"
+                    name="unitLabel"
+                    value={item.unitLabel}
+                  />
+                  <Field
+                    label="Minimum quantity per order"
+                    name="minQty"
+                    value={item.minQty}
+                    type="number"
+                  />
+                </div>
+                <label className="toggle-field">
+                  <input
+                    type="checkbox"
+                    name="buyEnabled"
+                    defaultChecked={item.buyEnabled}
+                  />
+                  <span>
+                    <strong>Show Buy Now</strong>
+                    <small>Customers can order and pay on the website</small>
+                  </span>
+                </label>
+                <label className="toggle-field">
+                  <input
+                    type="checkbox"
+                    name="rxRequired"
+                    defaultChecked={item.rxRequired}
+                  />
+                  <span>
+                    <strong>Prescription required</strong>
+                    <small>Buyer must upload a doctor's prescription (Schedule H/H1)</small>
+                  </span>
+                </label>
               </>
             ) : (
               <>
@@ -179,6 +251,10 @@ export function Editor({ item }: { item: Content }) {
                 <input name="packSize" type="hidden" value="" />
                 <input name="price" type="hidden" value="" />
                 <input name="moq" type="hidden" value="" />
+                <input name="sellPrice" type="hidden" value="0" />
+                <input name="gstRate" type="hidden" value="0" />
+                <input name="unitLabel" type="hidden" value="" />
+                <input name="minQty" type="hidden" value="1" />
               </>
             )}
             <Field
@@ -266,7 +342,13 @@ export function Editor({ item }: { item: Content }) {
     </>
   );
 }
-export function SettingsForm({ settings: s }: { settings: Settings }) {
+export function SettingsForm({
+  settings: s,
+  gateways,
+}: {
+  settings: Settings;
+  gateways: Record<"cashfree" | "razorpay", string>;
+}) {
   const [state, action, pending] = useActionState(saveSettings, initial);
   const fields = (names: [string, string, boolean?][]) =>
     names.map(([key, label, area]) => (
@@ -397,6 +479,67 @@ export function SettingsForm({ settings: s }: { settings: Settings }) {
         ])}
         <p className="studio-muted">
           Leave blank to hide. Phone and email also appear in the top bar.
+        </p>
+      </section>
+      <section className="studio-card">
+        <div className="card-heading">
+          <span>₹</span>
+          <h2>Shop & payments</h2>
+        </div>
+        <ShopToggle
+          name="shop.codEnabled"
+          on={s.shop.codEnabled}
+          title="Cash on delivery"
+          text="Customers pay in cash when the order arrives"
+        />
+        <ShopToggle
+          name="shop.onlineEnabled"
+          on={s.shop.onlineEnabled}
+          title="Online payment"
+          text="UPI, cards, net banking and wallets through the gateways below"
+        />
+        <div className="form-row">
+          <ShopToggle
+            name="shop.cashfreeEnabled"
+            on={s.shop.cashfreeEnabled}
+            title="Cashfree"
+            text={"Keys: " + gateways.cashfree}
+          />
+          <ShopToggle
+            name="shop.razorpayEnabled"
+            on={s.shop.razorpayEnabled}
+            title="Razorpay"
+            text={"Keys: " + gateways.razorpay}
+          />
+        </div>
+        <div className="form-row">
+          <Field
+            label="Delivery charge per order (₹)"
+            name="shop.shippingFee"
+            value={s.shop.shippingFee}
+            type="number"
+            hint="0 = free delivery"
+          />
+          <Field
+            label="Free delivery from order value (₹)"
+            name="shop.freeShippingAbove"
+            value={s.shop.freeShippingAbove}
+            type="number"
+            hint="0 = no threshold"
+          />
+        </div>
+        <Field
+          label="Largest cash-on-delivery order (₹)"
+          name="shop.codLimit"
+          value={s.shop.codLimit}
+          type="number"
+          hint="Larger orders must pay online. 0 = no limit."
+        />
+        <p className="studio-muted">
+          Gateway keys are never stored here. Set them as environment variables on the
+          server (CASHFREE_APP_ID, CASHFREE_SECRET_KEY, CASHFREE_ENV, RAZORPAY_KEY_ID,
+          RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET) and restart the site. A gateway
+          appears at checkout only when it is switched on here and its keys are set.
         </p>
       </section>
       <section className="studio-card">

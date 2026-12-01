@@ -1,6 +1,6 @@
 import type { PoolConnection, RowDataPacket } from "mysql2/promise";
 import { db, isDemo } from "./db";
-import { defaultContent } from "./defaults";
+import { buyNowFrom, defaultContent, defaultPolicyPages } from "./defaults";
 // The company product list (defaults.ts) is written to the database once per database by a
 // data migration at server start. After that the database is the only source: products are
 // added, edited and removed in the Content Studio, and the website and app read them from it.
@@ -57,10 +57,39 @@ async function setContactPhone(conn: PoolConnection) {
   );
 }
 
+// Buy Now: products get a selling price, unit and minimum quantity read from their shown
+// price and MOQ text. Products an editor already set up are left alone.
+async function addBuyNowFields(conn: PoolConnection) {
+  const [rows] = await conn.query<RowDataPacket[]>(
+    "SELECT id,data FROM content WHERE collection='products' FOR UPDATE",
+  );
+  for (const r of rows) {
+    const data = typeof r.data === "string" ? JSON.parse(r.data) : r.data;
+    if (data.sellPrice !== undefined) continue;
+    const fields = buyNowFrom(data.price ?? "", data.moq ?? "", data.category ?? "");
+    await conn.execute("UPDATE content SET data=? WHERE id=?", [
+      JSON.stringify({ ...data, ...fields }),
+      r.id,
+    ]);
+  }
+}
+
+// Terms, refund and shipping policies, which the payment gateways require on the site.
+// Inserted once; editors change them under Pages.
+async function addPolicyPages(conn: PoolConnection) {
+  for (const x of defaultPolicyPages)
+    await conn.execute(
+      "INSERT IGNORE INTO content(id,collection,slug,title,data,published,sort_order) VALUES (?,?,?,?,?,?,?)",
+      [x.id, x.collection, x.slug, x.title, JSON.stringify(x), x.published, x.sortOrder],
+    );
+}
+
 const MIGRATIONS: [string, (conn: PoolConnection) => Promise<void>][] = [
   ["data-001-product-catalogue", writeCatalogue],
   ["data-002-nexpharmhealth-email", moveContactEmail],
   ["data-003-contact-phone", setContactPhone],
+  ["data-004-buy-now-fields", addBuyNowFields],
+  ["data-005-policy-pages", addPolicyPages],
 ];
 
 // Runs at server start (instrumentation.ts). Recorded in schema_migrations with the SQL

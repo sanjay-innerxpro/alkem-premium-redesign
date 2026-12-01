@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { collections } from "./types";
+import { indianStates, MAX_QUANTITY, normalizePhone } from "./shop-core";
 export const safeImage = z
   .string()
   .trim()
@@ -12,6 +13,15 @@ export const safeImage = z
     "Use an HTTPS URL or a local /image.svg path.",
   );
 const text = (max: number) => z.string().trim().max(max);
+// Rupees with at most two decimals ("" counts as 0).
+const money = z.coerce
+  .number()
+  .min(0)
+  .max(10_00_000)
+  .refine(
+    (v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6,
+    "Use at most two decimals.",
+  );
 const socialUrl = z.union([
   z.literal(""),
   z
@@ -51,6 +61,12 @@ export const contentSchema = z
     packSize: text(60).default(""),
     price: text(60).default(""),
     moq: text(60).default(""),
+    sellPrice: money.default(0),
+    gstRate: z.coerce.number().min(0).max(40).default(5),
+    unitLabel: text(40).default(""),
+    minQty: z.coerce.number().int().min(1).max(MAX_QUANTITY).default(1),
+    rxRequired: z.boolean().default(false),
+    buyEnabled: z.boolean().default(false),
     published: z.boolean(),
     sortOrder: z.coerce.number().int().min(0).max(9999),
   })
@@ -100,6 +116,15 @@ export const settingsSchema = z.object({
   contactEmail: z.union([z.literal(""), z.email()]),
   contactPhone: text(40).regex(/^[+0-9 ()-]*$/),
   contactAddress: text(500),
+  shop: z.object({
+    codEnabled: z.boolean(),
+    onlineEnabled: z.boolean(),
+    cashfreeEnabled: z.boolean(),
+    razorpayEnabled: z.boolean(),
+    shippingFee: money,
+    freeShippingAbove: money,
+    codLimit: money,
+  }),
   social: z.object({
     linkedin: socialUrl,
     instagram: socialUrl,
@@ -122,6 +147,25 @@ export const settingsSchema = z.object({
     news: section,
     contact: section,
   }),
+});
+// Checkout form. Prices are never accepted from the buyer: only the product and quantity.
+export const orderSchema = z.object({
+  product: text(64).min(1),
+  quantity: z.coerce.number().int().min(1).max(MAX_QUANTITY),
+  name: text(100).min(2, "Enter your full name."),
+  phone: z
+    .string()
+    .transform(normalizePhone)
+    .refine((v) => v !== "", "Enter a valid 10-digit Indian mobile number."),
+  email: z.email("Enter a valid email address.").max(254),
+  address: text(300).min(8, "Enter your full delivery address."),
+  city: text(80).min(2, "Enter your city."),
+  state: z.enum(indianStates, "Choose your state."),
+  pincode: z.string().trim().regex(/^[1-9]\d{5}$/, "Enter a valid 6-digit PIN code."),
+  note: text(500).default(""),
+  method: z.enum(["cod", "cashfree", "razorpay"]),
+  consent: z.literal("on", "Please accept the terms to continue."),
+  website: text(200).optional(),
 });
 export const enquirySchema = z.object({
   name: text(100).min(2),

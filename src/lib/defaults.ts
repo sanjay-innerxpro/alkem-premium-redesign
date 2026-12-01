@@ -1,4 +1,5 @@
 import type { Content, Settings, Section } from "./types";
+import { parsePriceText, parseQuantity } from "./shop-core";
 const section = (
   eyebrow: string,
   title: string,
@@ -30,6 +31,15 @@ export const defaultSettings: Settings = {
   contactEmail: "info@example.com",
   contactPhone: "+91 99354 03144",
   contactAddress: "",
+  shop: {
+    codEnabled: true,
+    onlineEnabled: false,
+    cashfreeEnabled: true,
+    razorpayEnabled: true,
+    shippingFee: 0,
+    freeShippingAbove: 0,
+    codLimit: 50000,
+  },
   social: {
     linkedin: "https://www.linkedin.com/",
     instagram: "https://www.instagram.com/",
@@ -126,8 +136,27 @@ const item = (
   packSize: "",
   price: "",
   moq: "",
+  sellPrice: 0,
+  gstRate: 5,
+  unitLabel: "",
+  minQty: 1,
+  rxRequired: false,
+  buyEnabled: false,
   published: true,
 });
+// Buy Now fields read from the price and MOQ text; medicines need a prescription, nutrition
+// products do not. GST defaults to 5% (most medicines); editors adjust each product.
+export function buyNowFrom(price: string, moq: string, category: string) {
+  const { amount, unit } = parsePriceText(price);
+  return {
+    sellPrice: amount,
+    gstRate: 5,
+    unitLabel: unit,
+    minQty: parseQuantity(moq),
+    rxRequired: category !== "Nutrition",
+    buyEnabled: amount > 0,
+  };
+}
 // Sample portfolio using generic medicine names; replace with the real product list.
 // Catalogue from the company's product list: [name, area, composition, form, pack, price, MOQ].
 const products: [string, string, string, string, string, string, string][] = [
@@ -165,6 +194,36 @@ const therapies: [string, string, string][] = [
     "Helping people manage diabetes and live fuller lives.",
     "Diabetes is a lifelong journey. Our diabetology portfolio supports healthcare professionals in helping patients manage blood sugar and related conditions.",
   ],
+];
+// Shop policies the payment gateways ask to see. Review them with your legal adviser.
+export const defaultPolicyPages: Content[] = [
+  item(
+    "page-terms",
+    "pages",
+    "terms",
+    "Terms of sale",
+    "The terms that apply when you buy from {brand} on this website.",
+    "These terms apply to every order placed on this website with {brand}. By placing an order you confirm that the details you give are true and that you are at least 18 years old.\n\nPrices are shown per unit and exclude GST, which is added at checkout together with any delivery charge. The total shown before you pay is the amount charged.\n\nPrescription medicines are supplied only against a valid prescription from a registered medical practitioner. Our pharmacist checks every prescription before dispatch; we cancel and fully refund any order whose prescription is missing, unclear or not valid.\n\nAn order is accepted when we confirm it. We may decline or cancel an order, for example when a product is unavailable or a price was shown in error; any amount paid is then refunded in full.\n\nOnline payments are processed by RBI-authorised payment gateways (Cashfree and Razorpay). We never receive or store your card, UPI or bank details.\n\nThese terms are governed by the laws of India. For any question about an order, contact us with your order number.",
+    90,
+  ),
+  item(
+    "page-refund-policy",
+    "pages",
+    "refund-policy",
+    "Refunds & cancellation",
+    "How to cancel an order and how refunds are paid.",
+    "Cancellation: you can cancel an order free of charge until it is dispatched. Contact us with your order number. Once an order has been shipped it cannot be cancelled.\n\nReturns: for safety reasons medicines cannot be returned once delivered, except when the product is damaged, wrong, or expired on arrival. Tell us within 48 hours of delivery with photos of the product and its pack, and we will replace it or refund it.\n\nRefunds for online payments go back to the original payment method (UPI, card, net banking or wallet) through the payment gateway, normally within 5–7 working days after we approve them, depending on your bank.\n\nRefunds for cash-on-delivery orders are paid by bank transfer or UPI to an account in the buyer's name within 7 working days.\n\nIf an online payment failed but money was deducted, it is returned automatically by your bank or the gateway, usually within 5–7 working days.",
+    91,
+  ),
+  item(
+    "page-shipping-policy",
+    "pages",
+    "shipping-policy",
+    "Shipping & delivery",
+    "Where we deliver, how long it takes and what it costs.",
+    "We deliver across India to the address given at checkout. Delivery charges, if any, are shown before you pay.\n\nOrders are dispatched within 2–4 working days of confirmation. Prescription orders are dispatched after our pharmacist has checked the prescription.\n\nDelivery usually takes 3–7 working days after dispatch, depending on the location. We share the courier and tracking details when the order ships.\n\nPlease check the package on delivery. If it is damaged or tampered with, refuse it or contact us within 48 hours with photos.\n\nFor cash-on-delivery orders, please keep the exact amount ready.",
+    92,
+  ),
 ];
 export const defaultContent: Content[] = [
   item(
@@ -269,6 +328,7 @@ export const defaultContent: Content[] = [
     packSize,
     price,
     moq,
+    ...buyNowFrom(price, moq, category),
   })),
   ...therapies.map(([name, summary, body], i) =>
     item(
@@ -283,4 +343,5 @@ export const defaultContent: Content[] = [
       "Therapeutic focus",
     ),
   ),
+  ...defaultPolicyPages,
 ];

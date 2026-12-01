@@ -11,12 +11,15 @@ export function Reveal() {
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries)
-          if (entry.isIntersecting) {
+          // Shown once any part enters the screen, or at once when it is already above it
+          // (back navigation, anchors, restored scroll), so nothing waits for a scroll up.
+          if (entry.isIntersecting || entry.boundingClientRect.bottom <= 0) {
             entry.target.classList.add("np-in");
             io.unobserve(entry.target);
           }
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
+      // threshold 0: a section taller than the screen still counts as soon as it appears.
+      { rootMargin: "0px 0px -6% 0px", threshold: 0 },
     );
     const watch = (root: ParentNode) => {
       if (root instanceof Element && root.matches("[data-reveal]:not(.np-in)"))

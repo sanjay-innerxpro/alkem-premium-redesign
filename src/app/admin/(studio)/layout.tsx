@@ -5,6 +5,7 @@ import { StudioNav } from "@/components/admin/nav";
 import { Logo, Mark } from "@/components/brand";
 import { Icon } from "@/components/icons";
 import { getSettings } from "@/lib/content";
+import { gatewayModes } from "@/lib/payments";
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const s = await getSettings();
@@ -19,6 +20,21 @@ export default async function StudioLayout({
   children: React.ReactNode;
 }) {
   const [admin, s] = await Promise.all([requireAdmin(), getSettings()]);
+  // Live when an enabled gateway has live keys; test keys or COD-only show as such.
+  const modes = gatewayModes();
+  const online = s.shop.onlineEnabled
+    ? (["cashfree", "razorpay"] as const)
+        .filter((g) => s.shop[`${g}Enabled`] && modes[g] !== "not configured")
+        .map((g) => modes[g])
+    : [];
+  const payLabel = online.includes("live")
+    ? "live"
+    : online.includes("test")
+      ? "test mode"
+      : s.shop.codEnabled
+        ? "COD only"
+        : "off";
+  const payTone = online.includes("live") ? "ok" : online.length || s.shop.codEnabled ? "warn" : "off";
   return (
     <div className="studio">
       <aside className="studio-sidebar">
@@ -65,6 +81,20 @@ export default async function StudioLayout({
         </div>
       </aside>
       <div className="studio-body">
+        <header className="studio-topbar">
+          <span className="studio-topbar__crumb">
+            Content Studio · <b>{s.brand}</b>
+          </span>
+          <div className="studio-topbar__actions">
+            <Link className="env-chip" href="/admin/settings">
+              <span className={"health-dot health-dot--" + payTone} />
+              Payments: {payLabel}
+            </Link>
+            <Link className="studio-secondary" href="/" target="_blank">
+              <Icon name="globe" size={16} /> View website
+            </Link>
+          </div>
+        </header>
         <main id="main" className="studio-main">
           {children}
         </main>

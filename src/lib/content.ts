@@ -18,6 +18,7 @@ export async function getSettings(): Promise<Settings> {
       ...defaultSettings,
       ...data,
       social: { ...defaultSettings.social, ...data.social },
+      shop: { ...defaultSettings.shop, ...data.shop },
       sections: { ...defaultSettings.sections, ...data.sections },
     },
     fromLegacyCopy,
@@ -61,6 +62,15 @@ export function fromLegacyCopy(text: string) {
   );
   return seedCopy.has(upgraded) ? upgraded : text;
 }
+// Products saved before Buy Now existed are not for sale until an editor sets a price.
+const productDefaults = {
+  sellPrice: 0,
+  gstRate: 5,
+  unitLabel: "",
+  minQty: 1,
+  rxRequired: true,
+  buyEnabled: false,
+};
 function normalize(row: RowDataPacket): Content {
   const data = typeof row.data === "string" ? JSON.parse(row.data) : row.data;
   return {
@@ -71,6 +81,7 @@ function normalize(row: RowDataPacket): Content {
     packSize: "",
     price: "",
     moq: "",
+    ...productDefaults,
     ...mapStrings(data, fromLegacyCopy),
     id: row.id,
     collection: row.collection,

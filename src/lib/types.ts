@@ -1,3 +1,4 @@
+import type { ShopSettings } from "./shop-core";
 export const collections = [
   "pages",
   "products",
@@ -25,6 +26,18 @@ export type Content = {
   price: string;
   /** Minimum order quantity, e.g. "300 boxes". */
   moq: string;
+  /** Buy Now: selling price per unit in rupees, before GST; 0 = not for sale online. */
+  sellPrice: number;
+  /** GST percentage added at checkout. */
+  gstRate: number;
+  /** What one unit is, e.g. "box". */
+  unitLabel: string;
+  /** Smallest quantity a buyer can order. */
+  minQty: number;
+  /** Buyer must upload a prescription (Schedule H/H1 medicines). */
+  rxRequired: boolean;
+  /** Show the Buy Now button. */
+  buyEnabled: boolean;
   /** Untranslated category, used for filtering and URLs when a language is active. */
   categoryKey?: string;
   published: boolean;
@@ -69,6 +82,8 @@ export type Settings = {
   contactEmail: string;
   contactPhone: string;
   contactAddress: string;
+  /** Online shop: payment methods, delivery charge and limits. */
+  shop: ShopSettings;
   social: Record<SocialNetwork, string>;
   metrics: { value: string; label: string }[];
   sections: Record<

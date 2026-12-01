@@ -28,6 +28,8 @@ export async function saveContent(
   const parsed = contentSchema.safeParse({
     ...Object.fromEntries(form),
     published: form.get("published") === "on",
+    rxRequired: form.get("rxRequired") === "on",
+    buyEnabled: form.get("buyEnabled") === "on",
   });
   if (!parsed.success)
     return {
@@ -130,6 +132,15 @@ export async function saveSettings(
     const parts = key.split(".");
     if (parts.length === 1) data[key] = value;
   }
+  data.shop = {
+    codEnabled: form.get("shop.codEnabled") === "on",
+    onlineEnabled: form.get("shop.onlineEnabled") === "on",
+    cashfreeEnabled: form.get("shop.cashfreeEnabled") === "on",
+    razorpayEnabled: form.get("shop.razorpayEnabled") === "on",
+    shippingFee: form.get("shop.shippingFee"),
+    freeShippingAbove: form.get("shop.freeShippingAbove"),
+    codLimit: form.get("shop.codLimit"),
+  };
   data.metrics = Array.from({ length: 4 }, (_, i) => ({
     value: form.get("metrics." + i + ".value"),
     label: form.get("metrics." + i + ".label"),

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getDict, siteItem, siteSettings } from "@/lib/i18n-server";
+import { getDict, getLang, siteItem, siteSettings } from "@/lib/i18n-server";
+import { fill, shopDictionaries } from "@/lib/shop-i18n";
+import { configuredGateways } from "@/lib/payments";
+import { availableMethods, formatINR, isBuyable, rupeesToPaise } from "@/lib/shop-core";
 import type { Dict } from "@/lib/i18n";
 import { collections, type Collection } from "@/lib/types";
 import { Visual } from "@/components/visual";
@@ -26,12 +29,19 @@ export default async function Detail({ params }: Props) {
   const { section, slug } = await params;
   if (!collections.includes(section as Collection) || section === "pages")
     notFound();
-  const [x, t, s] = await Promise.all([
+  const [x, t, s, lang] = await Promise.all([
     siteItem(section as Collection, slug),
     getDict(),
     siteSettings(),
+    getLang(),
   ]);
   if (!x) notFound();
+  const sd = shopDictionaries[lang];
+  const canBuy =
+    section === "products" &&
+    isBuyable(x) &&
+    availableMethods(s.shop, configuredGateways()).length > 0;
+  const unit = x.unitLabel ? " " + x.unitLabel : "";
   const label = t[labelKeys[section]];
   return (
     <main id="main">
@@ -83,6 +93,31 @@ export default async function Detail({ params }: Props) {
                     </div>
                   ))}
               </dl>
+            )}
+            {canBuy && (
+              <div className="np-card np-buybox">
+                <div>
+                  <p className="np-buybox__price">
+                    {formatINR(rupeesToPaise(x.sellPrice))}
+                    <small>
+                      {" "}
+                      {sd.per}
+                      {unit} · {fill(sd.plus_gst, { n: x.gstRate })}
+                    </small>
+                  </p>
+                  <p className="np-buybox__meta">
+                    {sd.min_order}: {x.minQty}
+                    {unit}
+                    {x.rxRequired && <span className="np-rx">{sd.rx_badge}</span>}
+                  </p>
+                </div>
+                <Link
+                  className="np-btn np-btn--primary"
+                  href={"/checkout?product=" + encodeURIComponent(x.slug)}
+                >
+                  {sd.buy_now} <Icon name="arrow" size={18} />
+                </Link>
+              </div>
             )}
             <div className="np-prose">
               {x.body.split(/\n\s*\n/).map((text, i) => (

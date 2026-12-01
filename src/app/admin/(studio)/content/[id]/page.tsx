@@ -31,6 +31,12 @@ export default async function EditPage({
           packSize: "",
           price: "",
           moq: "",
+          sellPrice: 0,
+          gstRate: 5,
+          unitLabel: "",
+          minQty: 1,
+          rxRequired: collection === "products",
+          buyEnabled: false,
           sortOrder: 0,
           published: false,
         }

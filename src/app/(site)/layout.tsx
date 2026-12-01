@@ -1,3 +1,4 @@
+import { shopDictionaries } from "@/lib/shop-i18n";
 import Link from "next/link";
 import { Header } from "@/components/header";
 import { Brand } from "@/components/brand";
@@ -15,6 +16,7 @@ export default async function SiteLayout({
 }) {
   const [s, lang] = await Promise.all([siteSettings(), getLang()]);
   const t = dictionaries[lang];
+  const sd = shopDictionaries[lang];
   return (
     <I18nProvider lang={lang}>
       <div className="np" lang={lang} dir={dirOf(lang)}>
@@ -92,6 +94,9 @@ export default async function SiteLayout({
                   <Link href="/contact">{t.contact_us}</Link>
                   <Link href="/careers">{t.nav_careers}</Link>
                   <Link href="/privacy">{t.f_privacy}</Link>
+                  <Link href="/terms">{sd.f_terms}</Link>
+                  <Link href="/refund-policy">{sd.f_refund}</Link>
+                  <Link href="/shipping-policy">{sd.f_shipping}</Link>
                 </div>
               </div>
             </div>
