@@ -36,7 +36,7 @@ export type Content = {
   unitLabel: string;
   /** Smallest quantity a buyer can order. */
   minQty: number;
-  /** Buyer must upload a prescription (Schedule H/H1 medicines). */
+  /** Prescription medicine (Schedule H/H1): checkout offers an optional prescription upload. */
   rxRequired: boolean;
   /** Show the Buy Now button. */
   buyEnabled: boolean;

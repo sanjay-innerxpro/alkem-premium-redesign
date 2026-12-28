@@ -255,8 +255,8 @@ export function Editor({
                     defaultChecked={item.rxRequired}
                   />
                   <span>
-                    <strong>Prescription required</strong>
-                    <small>Buyer must upload a doctor's prescription (Schedule H/H1)</small>
+                    <strong>Prescription medicine</strong>
+                    <small>Schedule H/H1: checkout offers an optional prescription upload</small>
                   </span>
                 </label>
               </>

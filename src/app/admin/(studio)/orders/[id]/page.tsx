@@ -82,7 +82,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
                   Download prescription ↓
                 </a>
               ) : order.rxRequired ? (
-                "Missing"
+                "Not uploaded — ask the customer"
               ) : (
                 "Not required"
               )}
@@ -90,8 +90,8 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
           </dl>
           {order.rxRequired && (
             <p className="form-note">
-              Prescription medicine: check that the prescription is valid, recent and from a
-              registered medical practitioner before confirming. Cancel and refund if it is not.
+              Prescription medicine: before dispatch, check a valid prescription from a
+              registered medical practitioner (uploaded here or collected when you call to confirm).
             </p>
           )}
           <OrderActions order={order} />

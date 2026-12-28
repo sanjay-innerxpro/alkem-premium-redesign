@@ -180,7 +180,6 @@ export function CheckoutForm({
                 name="prescription"
                 type="file"
                 accept="image/jpeg,image/png,application/pdf"
-                required
               />
               <small>{s.prescription_hint}</small>
             </label>

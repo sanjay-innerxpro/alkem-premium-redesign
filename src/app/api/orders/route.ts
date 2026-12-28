@@ -74,11 +74,11 @@ export async function POST(request: Request) {
         `Cash on delivery is available up to ₹${settings.shop.codLimit}. Choose online payment or a smaller quantity.`,
       );
 
+    // A prescription is optional; when one is attached to a prescription medicine it is
+    // checked (size and real file type) and kept for the pharmacist.
     let prescription;
     const file = form.get("prescription");
-    if (product.rxRequired) {
-      if (!(file instanceof File) || !file.size)
-        return fail("Upload the doctor's prescription for this medicine.");
+    if (product.rxRequired && file instanceof File && file.size) {
       if (file.size > MAX_PRESCRIPTION_BYTES)
         return fail("The prescription must be under 5 MB.", 413);
       const bytes = Buffer.from(await file.arrayBuffer());
