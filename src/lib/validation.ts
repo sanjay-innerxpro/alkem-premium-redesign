@@ -189,6 +189,30 @@ export const orderSchema = z.object({
   consent: z.literal("on", "Please accept the terms to continue."),
   website: text(200).optional(),
 });
+// Customer accounts.
+const accountEmail = z.email("Enter a valid email address.").max(254).transform((v) => v.toLowerCase());
+const newPassword = z
+  .string()
+  .min(8, "Use at least 8 characters for your password.")
+  .max(200);
+export const registerSchema = z.object({
+  name: text(100).min(2, "Enter your full name."),
+  email: accountEmail,
+  phone: z
+    .string()
+    .transform(normalizePhone)
+    .refine((v) => v !== "", "Enter a valid 10-digit Indian mobile number."),
+  password: newPassword,
+});
+export const loginSchema = z.object({
+  email: accountEmail,
+  password: z.string().min(1, "Enter your password.").max(200),
+});
+export const forgotSchema = z.object({ email: accountEmail });
+export const resetSchema = z.object({
+  token: z.string().regex(/^[a-f0-9]{64}$/, "This reset link is invalid."),
+  password: newPassword,
+});
 export const enquirySchema = z.object({
   name: text(100).min(2),
   email: z.email().max(254),

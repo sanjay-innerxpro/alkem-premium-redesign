@@ -1,3 +1,4 @@
+import { currentCustomer } from "@/lib/customers";
 import { shopDictionaries } from "@/lib/shop-i18n";
 import Link from "next/link";
 import { Header } from "@/components/header";
@@ -14,7 +15,11 @@ export default async function SiteLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [s, lang] = await Promise.all([siteSettings(), getLang()]);
+  const [s, lang, customer] = await Promise.all([
+    siteSettings(),
+    getLang(),
+    currentCustomer(),
+  ]);
   const t = dictionaries[lang];
   const sd = shopDictionaries[lang];
   return (
@@ -29,6 +34,7 @@ export default async function SiteLayout({
           email={s.contactEmail}
           purpose={s.purpose}
           social={s.social}
+          account={customer ? customer.name.split(" ")[0] : null}
         />
         {isDemo() && (
           <div className="np-preview">

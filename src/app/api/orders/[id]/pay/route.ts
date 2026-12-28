@@ -3,7 +3,8 @@ import { isDemo } from "@/lib/db";
 import { getSettings } from "@/lib/content";
 import { rateLimit, sameOrigin } from "@/lib/security";
 import { configuredGateways, GatewayError } from "@/lib/payments";
-import { orderForBuyer, startPayment } from "@/lib/orders";
+import { orderForBuyer, orderForCustomer, startPayment } from "@/lib/orders";
+import { currentCustomer } from "@/lib/customers";
 import { availableMethods, isGateway } from "@/lib/shop-core";
 const fail = (error: string, status = 400) =>
   NextResponse.json({ error }, { status });
@@ -27,7 +28,10 @@ export async function POST(
   if (typeof body.t !== "string" || !isGateway(body.gateway))
     return fail("Invalid request.");
   try {
-    const order = await orderForBuyer(id, body.t);
+    const customer = await currentCustomer();
+    const order =
+      (body.t ? await orderForBuyer(id, body.t) : null) ??
+      (customer ? await orderForCustomer(id, customer.id) : null);
     if (!order) return fail("Order not found.", 404);
     if (!(await rateLimit("pay:" + order.id, 12, 3600)))
       return fail("Too many attempts. Please try again later.", 429);

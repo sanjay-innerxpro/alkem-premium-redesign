@@ -1943,3 +1943,82 @@
   justify-items: start;
   margin-top: 12px;
 }
+
+/* Phones and tablets: the premium sidebar becomes a compact top bar with scrolling tabs. */
+@media (max-width: 1000px) {
+  .studio-sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    width: 100%;
+    height: auto;
+    padding: 10px 14px 8px;
+    overflow: visible;
+    border-inline-end: 0;
+    box-shadow: 0 10px 24px -18px rgba(0, 0, 0, 0.6);
+  }
+  .studio-sidebar__top {
+    padding: 0 0 8px;
+  }
+  .studio-logo .np-logo {
+    height: 38px !important;
+    padding: 4px 8px;
+    border-radius: 10px;
+  }
+  .studio-logo small {
+    display: none;
+  }
+  .studio-nav {
+    margin: 6px -14px 0;
+    padding: 0 14px 4px;
+  }
+  .studio-nav a {
+    padding: 8px 12px;
+  }
+  .studio-nav a.active::before {
+    display: none;
+  }
+  .studio-topbar {
+    position: static;
+    padding: 10px 16px;
+    backdrop-filter: none;
+  }
+  .studio-topbar__crumb {
+    display: none;
+  }
+  .studio-topbar__actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .studio-main {
+    padding: 18px 14px 32px;
+  }
+  .studio-page-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .studio-page-head .action-row {
+    width: 100%;
+  }
+  .order-facts {
+    grid-template-columns: 110px 1fr;
+  }
+  .order-actions__buttons > * {
+    flex: 1 1 auto;
+  }
+}
+@media (max-width: 480px) {
+  .studio-topbar .studio-secondary {
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .env-chip {
+    font-size: 11px;
+  }
+  .kpi-card strong {
+    font-size: 24px;
+  }
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+}

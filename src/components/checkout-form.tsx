@@ -29,7 +29,12 @@ export function CheckoutForm({
   shop,
   methods,
   initialQty,
+  customer,
+  loginHref,
 }: {
+  /** Signed-in customer: details are filled in and the order is saved to their account. */
+  customer?: { name: string; email: string; phone: string } | null;
+  loginHref: string;
   product: CheckoutProduct;
   shop: Pick<ShopSettings, "shippingFee" | "freeShippingAbove" | "codLimit">;
   methods: PaymentMethod[];
@@ -100,10 +105,22 @@ export function CheckoutForm({
 
         <section className="np-card np-checkout__card">
           <h2 className="np-h3">{s.your_details}</h2>
+          {!customer && (
+            <p className="np-checkout__login">
+              <Icon name="users" size={16} /> <Link href={loginHref}>{s.login_to_track}</Link>
+            </p>
+          )}
           <div className="np-form__row">
             <label>
               {s.f_name}
-              <input name="name" autoComplete="name" minLength={2} maxLength={100} required />
+              <input
+                name="name"
+                autoComplete="name"
+                minLength={2}
+                maxLength={100}
+                required
+                defaultValue={customer?.name}
+              />
             </label>
             <label>
               {s.f_phone}
@@ -116,12 +133,20 @@ export function CheckoutForm({
                 maxLength={16}
                 required
                 placeholder="98765 43210"
+                defaultValue={customer?.phone}
               />
             </label>
           </div>
           <label>
             {s.f_email}
-            <input name="email" type="email" autoComplete="email" maxLength={254} required />
+            <input
+              name="email"
+              type="email"
+              autoComplete="email"
+              maxLength={254}
+              required
+              defaultValue={customer?.email}
+            />
           </label>
         </section>
 

@@ -6,6 +6,7 @@ import { clientKey, rateLimit, sameOrigin } from "@/lib/security";
 import { configuredGateways } from "@/lib/payments";
 import { createOrder } from "@/lib/orders";
 import { notifyOrder } from "@/lib/mail";
+import { currentCustomer, linkOrderToCustomer } from "@/lib/customers";
 import {
   availableMethods,
   isBuyable,
@@ -114,6 +115,8 @@ export async function POST(request: Request) {
       },
       prescription,
     });
+    const customer = await currentCustomer();
+    if (customer) await linkOrderToCustomer(id, customer.id).catch(() => {});
     notifyOrder(id, { kind: "placed", token });
     const next =
       "/orders/" +

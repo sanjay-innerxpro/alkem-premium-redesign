@@ -249,6 +249,23 @@ export async function orderForBuyer(id: string, token: string) {
   );
   return rows.length ? toOrder(rows[0]) : null;
 }
+/** A signed-in customer's own order (placed while logged in), without the link token. */
+export async function orderForCustomer(id: string, customerId: string) {
+  if (!/^NP\d{6}[A-Z0-9]{6}$/.test(id)) return null;
+  const [rows] = await db().execute<RowDataPacket[]>(
+    ORDER_SQL + " JOIN customer_orders co ON co.order_id=o.id WHERE o.id=? AND co.customer_id=?",
+    [id, customerId],
+  );
+  return rows.length ? toOrder(rows[0]) : null;
+}
+export async function ordersForCustomer(customerId: string) {
+  const [rows] = await db().execute<RowDataPacket[]>(
+    ORDER_SQL +
+      " JOIN customer_orders co ON co.order_id=o.id WHERE co.customer_id=? ORDER BY o.created_at DESC LIMIT 200",
+    [customerId],
+  );
+  return rows.map(toOrder);
+}
 export async function orderById(id: string) {
   const [rows] = await db().execute<RowDataPacket[]>(ORDER_SQL + " WHERE o.id=?", [
     id,

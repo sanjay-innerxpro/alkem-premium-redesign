@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { shopDictionaries } from "@/lib/shop-i18n";
 import { Brand } from "./brand";
 import { Icon, SocialLinks } from "./icons";
 import { LangSelect, useI18n } from "./i18n-provider";
@@ -23,7 +24,10 @@ export function Header({
   email,
   purpose,
   social,
+  account,
 }: {
+  /** Signed-in customer's first name, or null. */
+  account: string | null;
   name: string;
   tagline: string;
   logo: string;
@@ -37,6 +41,7 @@ export function Header({
   const [solid, setSolid] = useState(false);
   const pathname = usePathname();
   const { t, lang } = useI18n();
+  const sd = shopDictionaries[lang];
   const button = useRef<HTMLButtonElement>(null);
   // Close the menu after navigating or once a newly chosen language has loaded.
   useEffect(() => {
@@ -114,6 +119,9 @@ export function Header({
                   <SocialLinks links={social} />
                 </>
               )}
+              <Link className="np-topbar__admin" href="/admin/login">
+                <Icon name="shield" size={13} /> {sd.admin_login}
+              </Link>
               <LangSelect />
             </div>
           </div>
@@ -137,7 +145,17 @@ export function Header({
             ))}
           </nav>
           <div className="np-header__actions">
-            <Link className="np-btn np-btn--primary np-btn--sm" href="/contact">
+            <Link
+              className={"np-account" + (account ? " np-account--in" : "")}
+              href={account ? "/account" : "/account/login"}
+              aria-label={account ? sd.my_account : sd.login}
+            >
+              <span className="np-account__icon">
+                {account ? account[0].toUpperCase() : <Icon name="users" size={16} />}
+              </span>
+              <span className="np-account__label">{account ? sd.my_account : sd.login}</span>
+            </Link>
+            <Link className="np-btn np-btn--primary np-btn--sm np-header__contact" href="/contact">
               {t.contact_us} <Icon name="arrow" size={16} />
             </Link>
             <button
@@ -176,12 +194,24 @@ export function Header({
             ))}
           </div>
           <div className="np-mobile__foot">
-            <Link
-              className="np-btn np-btn--primary"
-              href="/contact"
-              onClick={() => setOpen(false)}
-            >
-              {t.contact_us} <Icon name="arrow" size={16} />
+            <div className="np-mobile__account">
+              <Link
+                className="np-btn np-btn--light"
+                href={account ? "/account" : "/account/login"}
+                onClick={() => setOpen(false)}
+              >
+                <Icon name="users" size={16} /> {account ? sd.my_account : sd.login + " / " + sd.signup}
+              </Link>
+              <Link
+                className="np-btn np-btn--primary"
+                href="/contact"
+                onClick={() => setOpen(false)}
+              >
+                {t.contact_us} <Icon name="arrow" size={16} />
+              </Link>
+            </div>
+            <Link className="np-mobile__admin" href="/admin/login" onClick={() => setOpen(false)}>
+              <Icon name="shield" size={14} /> {sd.admin_login}
             </Link>
             {(phone || email) && (
               <div className="np-mobile__contact">

@@ -212,3 +212,24 @@ test("email stays off without SMTP settings and never throws", async () => {
   assert.match(await sendMail({ to: "not an email", subject: "x", html: "", text: "" }), /Invalid recipient/);
   for (const k of ["SMTP_HOST", "SMTP_USER", "SMTP_PASS"]) delete process.env[k];
 });
+
+test("customer accounts: input rules and safe redirects after login", async () => {
+  const { registerSchema, loginSchema, resetSchema } = await import("../src/lib/validation");
+  const { safeNext } = await import("../src/components/account-forms");
+  const ok = registerSchema.safeParse({
+    name: "Asha Verma",
+    email: "Asha@Example.com",
+    phone: "+91 99354 03144",
+    password: "longenough",
+  });
+  assert.ok(ok.success);
+  assert.equal(ok.data.email, "asha@example.com");
+  assert.equal(ok.data.phone, "9935403144");
+  assert.equal(registerSchema.safeParse({ ...ok.data, password: "short" }).success, false);
+  assert.equal(registerSchema.safeParse({ ...ok.data, phone: "12345" }).success, false);
+  assert.equal(loginSchema.safeParse({ email: "x@y.in", password: "" }).success, false);
+  assert.equal(resetSchema.safeParse({ token: "abc", password: "longenough" }).success, false);
+  assert.equal(safeNext("/checkout?product=x"), "/checkout?product=x");
+  for (const bad of ["https://evil.com", "//evil.com", "/\\evil.com", "javascript:alert(1)", undefined])
+    assert.equal(safeNext(bad), "/account", String(bad));
+});

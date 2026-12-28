@@ -6,6 +6,7 @@ import { configuredGateways } from "@/lib/payments";
 import { availableMethods, isBuyable, MAX_QUANTITY } from "@/lib/shop-core";
 import { Banner } from "@/components/banner";
 import { CheckoutForm } from "@/components/checkout-form";
+import { currentCustomer } from "@/lib/customers";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Checkout", robots: { index: false, follow: false } };
 
@@ -15,11 +16,12 @@ export default async function Checkout({
   searchParams: Promise<{ product?: string; qty?: string }>;
 }) {
   const { product: slug = "", qty } = await searchParams;
-  const [products, settings, t, lang] = await Promise.all([
+  const [products, settings, t, lang, customer] = await Promise.all([
     siteContent("products"),
     siteSettings(),
     getDict(),
     getLang(),
+    currentCustomer(),
   ]);
   const s = shopDictionaries[lang];
   const product = products.find((x) => x.slug === slug);
@@ -69,6 +71,11 @@ export default async function Checkout({
               }}
               methods={methods}
               initialQty={initialQty}
+              customer={customer}
+              loginHref={
+                "/account/login?next=" +
+                encodeURIComponent("/checkout?product=" + product.slug + "&qty=" + initialQty)
+              }
             />
           )}
         </div>

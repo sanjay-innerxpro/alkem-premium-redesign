@@ -298,3 +298,24 @@ export async function sendTestEmail(to: string) {
     text: "Email is working. Order and enquiry notifications will arrive like this.",
   });
 }
+
+/** Password reset link for a customer account (valid for one hour). */
+export function notifyPasswordReset(x: { token: string; name: string; email: string }) {
+  if (!mailConfig()) return;
+  later(async () => {
+    const b = await brand();
+    const link = b.base + "/account/reset?token=" + x.token;
+    await sendMail({
+      to: x.email,
+      subject: `Reset your ${b.name} password`,
+      html: layout(
+        b,
+        "Reset your password",
+        `Hi ${esc(x.name)}, use the button below to choose a new password. The link works for one hour. If you did not ask for this, you can ignore this email.`,
+        "",
+        ["Choose a new password", link],
+      ),
+      text: `Hi ${x.name}, choose a new password here (valid for one hour): ${link}\nIf you did not ask for this, ignore this email.`,
+    });
+  });
+}

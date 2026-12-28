@@ -3797,3 +3797,247 @@ a.np-channel:hover {
   background: rgba(255, 255, 255, 0.18);
   font-size: 13px;
 }
+
+/* ---------- Customer account: header button, login/sign-up, My orders ---------- */
+.np-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 14px 0 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  transition:
+    background 0.25s,
+    border-color 0.25s;
+}
+.np-account:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.np-header--solid .np-account {
+  border-color: var(--np-line);
+}
+.np-header--solid .np-account:hover {
+  background: #eff7fc;
+}
+.np-account__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--np-grad-deep);
+  font-size: 14px;
+  font-weight: 800;
+}
+.np-topbar__admin {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.np-mobile__account {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.np-mobile__admin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--np-muted);
+}
+.np-auth-wrap {
+  display: grid;
+  justify-items: center;
+}
+.np-auth {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 520px);
+}
+.np-auth .np-h3 {
+  margin: 0;
+  font-size: clamp(22px, 2.4vw, 28px);
+}
+.np-auth__lead {
+  margin: -6px 0 4px;
+  color: var(--np-muted);
+}
+.np-auth__tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--np-surface);
+}
+.np-auth__tabs button {
+  height: 42px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--np-ink-2);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.np-auth__tabs button.is-active {
+  background: #fff;
+  color: var(--np-logo-navy);
+  box-shadow: 0 6px 16px -10px rgba(14, 17, 64, 0.4);
+}
+.np-auth .np-btn {
+  justify-self: stretch;
+  justify-content: center;
+}
+.np-auth__link {
+  justify-self: end;
+  margin-top: -6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--np-logo-navy);
+}
+.np-auth__switch,
+.np-auth__admin {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--np-muted);
+}
+.np-auth__switch button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--np-logo-navy);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.np-auth__admin {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--np-line);
+  font-size: 13px;
+}
+.np-auth__admin a {
+  color: var(--np-ink-2);
+  font-weight: 700;
+}
+.np-checkout__login {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -4px 0 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #eff7fc;
+  font-size: 14px;
+}
+.np-checkout__login a {
+  color: var(--np-logo-navy);
+  font-weight: 700;
+}
+.np-myorders {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.np-myorders a {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--np-line);
+  color: inherit;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.np-myorders a:hover {
+  border-color: #c3e3f2;
+  background: #f7fbfe;
+}
+.np-myorders__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: var(--np-logo-navy);
+  background: linear-gradient(135deg, #e8f4fb, #e3e8f8);
+}
+.np-myorders__main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.np-myorders__main strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.np-myorders__main small {
+  color: var(--np-muted);
+  font-size: 13px;
+}
+.np-myorders__side {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+.np-btn--ghost-dark {
+  justify-content: center;
+  border: 1px solid var(--np-line);
+  background: #fff;
+  color: var(--np-ink-2);
+}
+@media (max-width: 1100px) {
+  .np-account__label {
+    display: none;
+  }
+  .np-account {
+    padding: 0;
+    width: 42px;
+    justify-content: center;
+    border: 0;
+  }
+}
+@media (max-width: 720px) {
+  .np-topbar__admin {
+    display: none !important;
+  }
+}
+@media (max-width: 600px) {
+  .np-header__actions .np-account {
+    display: inline-flex;
+  }
+  .np-myorders a {
+    grid-template-columns: auto 1fr;
+  }
+  .np-myorders__side {
+    grid-column: 2;
+    justify-items: start;
+    grid-auto-flow: column;
+    align-items: center;
+  }
+}

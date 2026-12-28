@@ -3,7 +3,8 @@ import { getDict, getLang, siteSettings } from "@/lib/i18n-server";
 import { isDemo } from "@/lib/db";
 import { shopDictionaries } from "@/lib/shop-i18n";
 import { configuredGateways } from "@/lib/payments";
-import { attemptsFor, orderForBuyer, syncOrder } from "@/lib/orders";
+import { attemptsFor, orderForBuyer, orderForCustomer, syncOrder } from "@/lib/orders";
+import { currentCustomer } from "@/lib/customers";
 import { availableMethods, formatINR, isGateway, type Gateway } from "@/lib/shop-core";
 import { Banner } from "@/components/banner";
 import { PayButton } from "@/components/pay-button";
@@ -26,11 +27,16 @@ export default async function OrderPage({
 }) {
   if (isDemo()) notFound();
   const [{ id }, { t: token = "", pay }] = await Promise.all([params, searchParams]);
-  let order = await orderForBuyer(id, token);
+  // Opens with the secret link from the order email, or for the signed-in customer who placed it.
+  const customer = await currentCustomer();
+  const load = async () =>
+    (token ? await orderForBuyer(id, token) : null) ??
+    (customer ? await orderForCustomer(id, customer.id) : null);
+  let order = await load();
   if (!order) notFound();
   if (order.paymentStatus === "awaiting" && (await attemptsFor(order.id)).length) {
     await syncOrder(order.id).catch(() => {});
-    order = (await orderForBuyer(id, token))!;
+    order = (await load())!;
   }
   const [t, lang, settings] = await Promise.all([getDict(), getLang(), siteSettings()]);
   const s = shopDictionaries[lang];
