@@ -4,6 +4,7 @@ import { db, isDemo } from "@/lib/db";
 import { enquirySchema } from "@/lib/validation";
 import { acceptsEnquiryOrigin, clientKey, rateLimit } from "@/lib/security";
 import { getItem, getContent } from "@/lib/content";
+import { notifyEnquiry } from "@/lib/mail";
 export async function POST(request: Request) {
   if (!acceptsEnquiryOrigin(request))
     return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
@@ -59,6 +60,7 @@ export async function POST(request: Request) {
         data.message,
       ],
     );
+    notifyEnquiry({ name: data.name, email: data.email, subject, message: data.message });
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch {
     return NextResponse.json(

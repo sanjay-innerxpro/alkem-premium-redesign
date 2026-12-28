@@ -1,5 +1,5 @@
 import { randomBytes, randomInt } from "node:crypto";
-import type { PoolConnection, RowDataPacket } from "mysql2/promise";
+import type { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { db } from "./db";
 import { digest } from "./security";
 import {
@@ -16,6 +16,7 @@ import {
   type RefundState,
 } from "./payments";
 import type { Gateway, PaymentMethod, Quote } from "./shop-core";
+import { notifyOrder, type OrderNotice } from "./mail";
 
 export type OrderStatus =
   | "new"
@@ -441,12 +442,12 @@ export async function syncOrder(orderId: string) {
       continue; // gateway unreachable: try again on the next sync
     }
     if (check.state === "pending") continue;
-    await inTransaction(async (conn) => {
+    const notice = await inTransaction(async (conn): Promise<OrderNotice | null> => {
       const [rows] = await conn.execute<RowDataPacket[]>(
         "SELECT o.payment_status,o.total_paise,a.status FROM orders o JOIN payment_attempts a ON a.order_id=o.id WHERE a.ref=? FOR UPDATE",
         [a.ref],
       );
-      if (!rows.length || rows[0].status !== "created") return;
+      if (!rows.length || rows[0].status !== "created") return null;
       const total = Number(rows[0].total_paise);
       if (check.state === "failed") {
         await conn.execute(
@@ -457,12 +458,12 @@ export async function syncOrder(orderId: string) {
           "SELECT COUNT(*) AS n FROM payment_attempts WHERE order_id=? AND status='created'",
           [orderId],
         );
-        if (!Number(open[0].n))
-          await conn.execute(
-            "UPDATE orders SET payment_status='failed' WHERE id=? AND payment_status='awaiting'",
-            [orderId],
-          );
-        return;
+        if (Number(open[0].n)) return null;
+        const [res] = await conn.execute<ResultSetHeader>(
+          "UPDATE orders SET payment_status='failed' WHERE id=? AND payment_status='awaiting'",
+          [orderId],
+        );
+        return res.affectedRows ? { kind: "payment_failed" } : null;
       }
       await conn.execute(
         "UPDATE payment_attempts SET status='paid', payment_id=? WHERE ref=?",
@@ -470,13 +471,9 @@ export async function syncOrder(orderId: string) {
       );
       const label = a.gateway === "cashfree" ? "Cashfree" : "Razorpay";
       if (check.paidPaise !== total || a.amountPaise !== total) {
-        await event(
-          conn,
-          orderId,
-          "system",
-          `${label} payment ${check.paymentId} of ₹${check.paidPaise / 100} does not match the order total ₹${total / 100}. Not marked as paid — check and refund it.`,
-        );
-        return;
+        const message = `${label} payment ${check.paymentId} of ₹${check.paidPaise / 100} does not match the order total ₹${total / 100}. Not marked as paid — check and refund it.`;
+        await event(conn, orderId, "system", message);
+        return { kind: "alert", message };
       }
       if (["awaiting", "failed"].includes(rows[0].payment_status)) {
         await conn.execute(
@@ -489,14 +486,13 @@ export async function syncOrder(orderId: string) {
           "system",
           `Payment of ₹${total / 100} received via ${label} (payment ${check.paymentId}).`,
         );
-      } else
-        await event(
-          conn,
-          orderId,
-          "system",
-          `A second payment ${check.paymentId} via ${label} was received for an order already paid. Refund it from the gateway dashboard.`,
-        );
+        return { kind: "paid" };
+      }
+      const message = `A second payment ${check.paymentId} via ${label} was received for an order already paid. Refund it from the gateway dashboard.`;
+      await event(conn, orderId, "system", message);
+      return { kind: "alert", message };
     });
+    if (notice) notifyOrder(orderId, notice);
   }
   await syncRefunds(orderId);
 }
@@ -523,12 +519,12 @@ async function syncRefunds(orderId: string) {
   }
 }
 async function settleRefund(orderId: string, refundId: string, state: RefundState) {
-  await inTransaction(async (conn) => {
+  const notice = await inTransaction(async (conn): Promise<OrderNotice | null> => {
     const [rows] = await conn.execute<RowDataPacket[]>(
       "SELECT r.amount_paise,r.status FROM orders o JOIN refunds r ON r.order_id=o.id WHERE r.id=? FOR UPDATE",
       [refundId],
     );
-    if (!rows.length || !["initiated", "pending"].includes(rows[0].status)) return;
+    if (!rows.length || !["initiated", "pending"].includes(rows[0].status)) return null;
     const amount = Number(rows[0].amount_paise);
     await conn.execute("UPDATE refunds SET status=? WHERE id=?", [state, refundId]);
     if (state === "failed") {
@@ -547,7 +543,11 @@ async function settleRefund(orderId: string, refundId: string, state: RefundStat
         ? `Refund ${refundId} of ₹${amount / 100} completed.`
         : `Refund ${refundId} of ₹${amount / 100} failed at the gateway.`,
     );
+    return state === "processed"
+      ? { kind: "refund", amountPaise: amount, stage: "completed" }
+      : { kind: "alert", message: `Refund ${refundId} of ₹${amount / 100} failed at the gateway. Try again or refund from the gateway dashboard.` };
   });
+  if (notice) notifyOrder(orderId, notice);
 }
 async function recomputeRefundStatus(conn: PoolConnection, orderId: string) {
   await conn.execute(
@@ -582,7 +582,7 @@ export async function changeStatus(
   admin: string,
   note: string,
 ) {
-  return inTransaction(async (conn) => {
+  const status = await inTransaction(async (conn): Promise<OrderStatus | null> => {
     const [rows] = await conn.execute<RowDataPacket[]>(
       "SELECT status,payment_method,payment_status,refunded_paise,total_paise FROM orders WHERE id=? FOR UPDATE",
       [orderId],
@@ -597,12 +597,12 @@ export async function changeStatus(
         [orderId],
       );
       await event(conn, orderId, admin, "Cash collected on delivery." + (note ? " " + note : ""));
-      return;
+      return null;
     }
     if (action === "note") {
       if (!note) throw new GatewayError("Write a note first.");
       await event(conn, orderId, admin, "Note: " + note);
-      return;
+      return null;
     }
     const t = transitions[action];
     if (!t) throw new GatewayError("Unknown action.");
@@ -621,7 +621,10 @@ export async function changeStatus(
       throw new GatewayError("Refund the full amount first, then cancel the order.");
     await conn.execute("UPDATE orders SET status=? WHERE id=?", [t.to, orderId]);
     await event(conn, orderId, admin, t.label + "." + (note ? " " + note : ""));
+    return t.to;
   });
+  if (status && status !== "new")
+    notifyOrder(orderId, { kind: "status", status, note });
 }
 
 /**
@@ -675,7 +678,10 @@ export async function refundOrder(
     );
     return { attempt, method: o.payment_method as PaymentMethod };
   });
-  if (!reserved.attempt) return { manual: true };
+  if (!reserved.attempt) {
+    notifyOrder(orderId, { kind: "refund", amountPaise, stage: "manual" });
+    return { manual: true };
+  }
   const [att] = await db().execute<RowDataPacket[]>(
     "SELECT gateway,payment_id FROM payment_attempts WHERE ref=?",
     [reserved.attempt],
@@ -690,6 +696,7 @@ export async function refundOrder(
       [r.gatewayRefundId, refundId],
     );
     if (r.state !== "pending") await settleRefund(orderId, refundId, r.state);
+    else notifyOrder(orderId, { kind: "refund", amountPaise, stage: "started" });
     return { manual: false };
   } catch (e) {
     // No answer: the refund may still have gone through, so keep the amount reserved and

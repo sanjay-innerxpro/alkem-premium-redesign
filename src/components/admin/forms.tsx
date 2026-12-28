@@ -6,6 +6,7 @@ import {
   deleteContent,
   saveSettings,
   saveGstRates,
+  testEmail,
   updateEnquiry,
 } from "@/app/admin/actions";
 import { socialNetworks } from "@/lib/types";
@@ -696,5 +697,55 @@ export function GstMasterForm({
       </div>
       <Result state={state} />
     </form>
+  );
+}
+
+// Website settings → Email notifications: SMTP status and a test send.
+export function MailSettings({
+  status,
+}: {
+  status: { configured: boolean; host?: string; port?: number; user?: string; admin?: string };
+}) {
+  const [state, action, pending] = useActionState(testEmail, initial);
+  return (
+    <section className="studio-card mail-settings">
+      <div className="card-heading">
+        <span>@</span>
+        <h2>Email notifications</h2>
+      </div>
+      <ul className="health-list">
+        <li>
+          <span className={"health-dot health-dot--" + (status.configured ? "ok" : "off")} />
+          <span>SMTP</span>
+          <em>{status.configured ? status.host + ":" + status.port : "not configured"}</em>
+        </li>
+        {status.configured && (
+          <>
+            <li>
+              <span className="health-dot health-dot--ok" />
+              <span>Sends from</span>
+              <em>{status.user}</em>
+            </li>
+            <li>
+              <span className={"health-dot health-dot--" + (status.admin ? "ok" : "warn")} />
+              <span>Order alerts to</span>
+              <em>{status.admin || "public email (set ADMIN_EMAIL)"}</em>
+            </li>
+          </>
+        )}
+      </ul>
+      <p className="studio-muted">
+        Customers get emails when they order, pay, and when you confirm, ship, deliver, cancel or
+        refund. You get new orders, paid orders, payment problems and enquiries. Set SMTP_HOST,
+        SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM and ADMIN_EMAIL in hPanel → Environment
+        variables, then redeploy.
+      </p>
+      <form action={action}>
+        <button className="studio-button" disabled={pending || !status.configured}>
+          {pending ? "Sending…" : "Send test email"}
+        </button>
+        <Result state={state} />
+      </form>
+    </section>
   );
 }

@@ -8,6 +8,8 @@ import { contentSchema, gstRatesSchema, settingsSchema } from "@/lib/validation"
 import { getContent, getSettings } from "@/lib/content";
 import { collections, socialNetworks } from "@/lib/types";
 import type { ResultSetHeader } from "mysql2/promise";
+import { mailConfig, sendTestEmail } from "@/lib/mail";
+import { rateLimit } from "@/lib/security";
 export type ActionState = { error?: string; success?: string };
 async function audit(
   adminId: string,
@@ -292,4 +294,22 @@ export async function saveGstRates(
   }
   revalidatePath("/", "layout");
   return { success: "GST master saved. Products using these rates now charge the new GST." };
+}
+
+// Sends a test email to ADMIN_EMAIL (or the signed-in admin) and reports the SMTP answer.
+export async function testEmail(
+  _state: ActionState,
+  _form: FormData,
+): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const config = mailConfig();
+  if (!config)
+    return { error: "SMTP is not configured. Add the SMTP_* variables in hPanel and restart the site." };
+  if (!(await rateLimit("mail-test:" + admin.id, 5, 3600)))
+    return { error: "Too many test emails. Try again in an hour." };
+  const to = config.admin || admin.email;
+  const error = await sendTestEmail(to);
+  return error
+    ? { error: "Sending failed: " + error }
+    : { success: "Test email sent to " + to + ". Check the inbox (and spam folder)." };
 }

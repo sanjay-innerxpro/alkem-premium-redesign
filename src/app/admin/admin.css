@@ -1933,3 +1933,13 @@
     display: none;
   }
 }
+
+.mail-settings {
+  margin-bottom: 18px;
+}
+.mail-settings form {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-top: 12px;
+}

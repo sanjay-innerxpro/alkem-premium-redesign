@@ -196,3 +196,19 @@ test("GST master: products charge the master rate, with their own rate as fallba
   const p = defaultContent.find((x) => x.id === "product-1")!;
   assert.equal(p.gstId, "gst-5");
 });
+
+test("email stays off without SMTP settings and never throws", async () => {
+  for (const k of ["SMTP_HOST", "SMTP_USER", "SMTP_PASS"]) delete process.env[k];
+  const { mailConfig, mailStatus, sendMail } = await import("../src/lib/mail");
+  assert.equal(mailConfig(), null);
+  assert.deepEqual(mailStatus(), { configured: false });
+  const r = await sendMail({ to: "a@example.com", subject: "x", html: "", text: "" });
+  assert.match(r, /not configured/);
+  process.env.SMTP_HOST = "smtp.example.com";
+  process.env.SMTP_USER = "info@example.com";
+  process.env.SMTP_PASS = "secret";
+  assert.equal(mailConfig()?.port, 465);
+  assert.equal(JSON.stringify(mailStatus()).includes("secret"), false);
+  assert.match(await sendMail({ to: "not an email", subject: "x", html: "", text: "" }), /Invalid recipient/);
+  for (const k of ["SMTP_HOST", "SMTP_USER", "SMTP_PASS"]) delete process.env[k];
+});

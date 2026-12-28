@@ -5,6 +5,7 @@ import { orderSchema } from "@/lib/validation";
 import { clientKey, rateLimit, sameOrigin } from "@/lib/security";
 import { configuredGateways } from "@/lib/payments";
 import { createOrder } from "@/lib/orders";
+import { notifyOrder } from "@/lib/mail";
 import {
   availableMethods,
   isBuyable,
@@ -113,6 +114,7 @@ export async function POST(request: Request) {
       },
       prescription,
     });
+    notifyOrder(id, { kind: "placed", token });
     const next =
       "/orders/" +
       id +
